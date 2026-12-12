@@ -75,13 +75,15 @@
 }
 
 .outline-display-text {
-  color: transparent;
-  -webkit-text-stroke: 1.75px rgba(241, 245, 249, 0.85);
+  color: rgba(56, 189, 248, 0.14);
+  -webkit-text-fill-color: rgba(56, 189, 248, 0.1);
+  -webkit-text-stroke: 1.75px rgba(56, 189, 248, 0.9);
+  text-shadow: 0 0 28px rgba(56, 189, 248, 0.22);
 }
 
 @media (max-width: 639px) {
   .outline-display-text {
-    -webkit-text-stroke: 1.25px rgba(241, 245, 249, 0.85);
+    -webkit-text-stroke: 1.35px rgba(56, 189, 248, 0.9);
   }
 }
 

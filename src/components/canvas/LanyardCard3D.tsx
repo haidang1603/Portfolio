@@ -11,6 +11,17 @@ interface LanyardCard3DProps {
   heroRef: React.RefObject<HTMLElement | null>;
 }
 
+const CANVAS_CAMERA = { position: [0, 0, 6.2] as [number, number, number], fov: 44 };
+const CANVAS_GL = { antialias: true, powerPreference: 'high-performance' as const, alpha: true };
+const CANVAS_STYLE = { pointerEvents: 'none' as const };
+const SPARKLES_SCALE: [number, number, number] = [10, 6.5, 2.5];
+const CANVAS_DPR: [number, number] = [1, 2];
+
+function emitCursorLabel(label: string | null) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<string | null>('portfolio-cursor', { detail: label }));
+}
+
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -326,16 +337,16 @@ function LanyardRig({
 }) {
   const cardGroupRef = useRef<THREE.Group | null>(null);
   const anchorMountRef = useRef<THREE.Mesh | null>(null);
-  const { camera, viewport } = useThree();
-  const { setCustomCursorOverride } = usePortfolio();
+  const { camera, viewport, size } = useThree();
 
   const [gpuAssets, setGpuAssets] = useState<LanyardGpuAssets | null>(null);
   const viewportRef = useRef(viewport);
   viewportRef.current = viewport;
 
-  const isWide = viewport.width >= 6.4;
+  const isWide = size.width >= 1024;
+  const prevWideRef = useRef(isWide);
   const initialAnchorX = isWide ? viewport.width * 0.23 : 0;
-  const initialRestY = isWide ? -0.15 : -viewport.height * 0.19;
+  const initialRestY = isWide ? -0.15 : -viewport.height * 0.24;
 
   const physics = useRef({
     x: initialAnchorX + 0.45,
@@ -356,14 +367,16 @@ function LanyardRig({
     const assets = buildLanyardGpuAssets();
     setGpuAssets(assets);
     return () => {
-      setCustomCursorOverride(null);
+      emitCursorLabel(null);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
       assets.cancelAvatarLoad();
       assets.strapGeometry.dispose();
       assets.frontTexture.dispose();
       assets.backTexture.dispose();
       assets.cardMaterials.forEach((m) => m.dispose());
     };
-  }, [setCustomCursorOverride]);
+  }, []);
 
   const p0 = useMemo(() => new THREE.Vector3(0, 3.2, 0), []);
   const p1 = useMemo(() => new THREE.Vector3(0, 1.8, 0.15), []);
@@ -376,60 +389,83 @@ function LanyardRig({
       const el = heroElement ?? document.getElementById('home');
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
+      if (rect.width <= 0 || rect.height <= 0) return;
 
       const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
       const vp = viewportRef.current;
+      if (vp.width <= 0 || vp.height <= 0) return;
       const halfW = vp.width / 2;
       const halfH = vp.height / 2;
 
-      physics.current.targetDragX = THREE.MathUtils.clamp(
-        ndcX * halfW,
-        -halfW + 0.65,
-        halfW - 0.65
-      );
-      physics.current.targetDragY = THREE.MathUtils.clamp(
-        ndcY * halfH,
-        -halfH + 0.85,
-        halfH - 0.85
-      );
+      const nextX = THREE.MathUtils.clamp(ndcX * halfW, -halfW + 0.65, halfW - 0.65);
+      const nextY = THREE.MathUtils.clamp(ndcY * halfH, -halfH + 0.85, halfH - 0.85);
+      if (Number.isFinite(nextX) && Number.isFinite(nextY)) {
+        physics.current.targetDragX = nextX;
+        physics.current.targetDragY = nextY;
+      }
     };
 
-    const handlePointerUp = () => {
+    const stopDragging = () => {
       if (physics.current.dragging) {
         physics.current.dragging = false;
+        physics.current.hovering = false;
+        emitCursorLabel(null);
         document.body.style.cursor = '';
-        document.body.classList.remove('select-none');
+        document.body.style.userSelect = '';
       }
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
+    window.addEventListener('pointerup', stopDragging);
+    window.addEventListener('pointercancel', stopDragging);
+    window.addEventListener('blur', stopDragging);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
+      window.removeEventListener('pointerup', stopDragging);
+      window.removeEventListener('pointercancel', stopDragging);
+      window.removeEventListener('blur', stopDragging);
     };
   }, [heroElement]);
 
   useFrame(({ clock }, rawDelta) => {
     if (!gpuAssets) return;
-    const dt = Math.min(rawDelta, 0.04);
+    if (viewport.width <= 0 || viewport.height <= 0) return;
+
+    const dt = THREE.MathUtils.clamp(rawDelta, 0.001, 0.033);
     const t = clock.getElapsedTime();
     const s = physics.current;
 
-    const wide = viewport.width >= 6.4;
+    const wide = size.width >= 1024;
+    const cardScale = wide ? 1 : size.width < 520 ? 0.72 : 0.86;
     const anchorX = wide ? viewport.width * 0.23 : 0;
     const anchorY = viewport.height * 0.5 + 0.15;
     const restX = anchorX;
-    const restY = wide ? -0.15 : -viewport.height * 0.19;
+    const restY = wide ? -0.15 : -viewport.height * 0.24;
 
-    if (!s.initialized) {
-      s.x = restX + 0.45;
+    if (prevWideRef.current !== wide) {
+      prevWideRef.current = wide;
+      s.x = restX;
+      s.y = restY;
+      s.vx = 0;
+      s.vy = 0;
+    }
+
+    if (
+      !s.initialized ||
+      !Number.isFinite(s.x) ||
+      !Number.isFinite(s.y) ||
+      !Number.isFinite(s.vx) ||
+      !Number.isFinite(s.vy)
+    ) {
+      s.x = restX + (wide ? 0.45 : 0.2);
       s.y = restY + 0.05;
+      s.vx = wide ? -0.9 : -0.4;
+      s.vy = 0.2;
+      s.rx = 0.08;
+      s.ry = 0.24;
+      s.rz = -0.1;
       s.initialized = true;
     }
 
@@ -442,15 +478,19 @@ function LanyardRig({
       const prevY = s.y;
       s.x = THREE.MathUtils.lerp(s.x, s.targetDragX, 0.34);
       s.y = THREE.MathUtils.lerp(s.y, s.targetDragY, 0.34);
-      s.vx = (s.x - prevX) / Math.max(dt, 0.008);
-      s.vy = (s.y - prevY) / Math.max(dt, 0.008);
-      s.ry = THREE.MathUtils.lerp(s.ry, THREE.MathUtils.clamp(s.vx * 0.09, -0.75, 0.75), 0.14);
+      s.vx = THREE.MathUtils.clamp((s.x - prevX) / dt, -18, 18);
+      s.vy = THREE.MathUtils.clamp((s.y - prevY) / dt, -18, 18);
+      s.ry = THREE.MathUtils.lerp(s.ry, THREE.MathUtils.clamp(s.vx * 0.08, -0.75, 0.75), 0.14);
       s.rz = THREE.MathUtils.lerp(
         s.rz,
         THREE.MathUtils.clamp(-(s.x - anchorX) * 0.12, -0.55, 0.55),
         0.14
       );
-      s.rx = THREE.MathUtils.lerp(s.rx, THREE.MathUtils.clamp((s.y - restY) * 0.08, -0.35, 0.35), 0.14);
+      s.rx = THREE.MathUtils.lerp(
+        s.rx,
+        THREE.MathUtils.clamp((s.y - restY) * 0.08, -0.35, 0.35),
+        0.14
+      );
     } else {
       const targetRestX = restX + Math.sin(t * 0.85) * 0.045;
       const targetRestY = restY + Math.cos(t * 1.1) * 0.03;
@@ -461,13 +501,13 @@ function LanyardRig({
       const ax = (targetRestX - s.x) * stiffness - s.vx * damping;
       const ay = (targetRestY - s.y) * (stiffness * 1.3) - s.vy * (damping * 1.15);
 
-      s.vx += ax * dt;
-      s.vy += ay * dt;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
+      s.vx = THREE.MathUtils.clamp(s.vx + ax * dt, -18, 18);
+      s.vy = THREE.MathUtils.clamp(s.vy + ay * dt, -18, 18);
+      s.x = THREE.MathUtils.clamp(s.x + s.vx * dt, -viewport.width, viewport.width);
+      s.y = THREE.MathUtils.clamp(s.y + s.vy * dt, -viewport.height, viewport.height);
 
       const targetRz = -(s.x - anchorX) * 0.16 - s.vx * 0.028;
-      const targetRy = Math.sin(t * 0.7) * 0.16 + s.vx * 0.1 + (s.hovering ? 0.18 : 0);
+      const targetRy = Math.sin(t * 0.7) * 0.16 + s.vx * 0.09 + (s.hovering ? 0.18 : 0);
       const targetRx = Math.cos(t * 0.6) * 0.04 + s.vy * 0.05;
 
       s.rz = THREE.MathUtils.lerp(s.rz, THREE.MathUtils.clamp(targetRz, -0.65, 0.65), 0.12);
@@ -478,9 +518,10 @@ function LanyardRig({
     if (cardGroupRef.current) {
       cardGroupRef.current.position.set(s.x, s.y, 0);
       cardGroupRef.current.rotation.set(s.rx, s.ry, s.rz);
+      cardGroupRef.current.scale.setScalar(cardScale);
     }
 
-    const clipLocalY = 1.48;
+    const clipLocalY = 1.48 * cardScale;
     const clipWorldX = s.x - Math.sin(s.rz) * clipLocalY;
     const clipWorldY = s.y + Math.cos(s.rz) * clipLocalY;
 
@@ -543,29 +584,33 @@ function LanyardRig({
         onPointerOver={(e) => {
           e.stopPropagation();
           physics.current.hovering = true;
-          setCustomCursorOverride(cursorLabel);
+          emitCursorLabel(cursorLabel);
           if (!physics.current.dragging) {
             document.body.style.cursor = 'grab';
           }
         }}
         onPointerOut={() => {
           physics.current.hovering = false;
-          setCustomCursorOverride(null);
           if (!physics.current.dragging) {
+            emitCursorLabel(null);
             document.body.style.cursor = '';
           }
         }}
         onPointerDown={(e) => {
-          const domTarget = e.nativeEvent?.target as HTMLElement | null;
-          if (domTarget?.closest('button, a, input, textarea, [role="button"]')) {
+          const domTarget = e.nativeEvent?.target;
+          if (
+            domTarget instanceof Element &&
+            domTarget.closest('button, a, input, textarea, [role="button"]')
+          ) {
             return;
           }
           e.stopPropagation();
+          window.getSelection()?.removeAllRanges();
           physics.current.dragging = true;
           physics.current.targetDragX = physics.current.x;
           physics.current.targetDragY = physics.current.y;
+          document.body.style.userSelect = 'none';
           document.body.style.cursor = 'grabbing';
-          document.body.classList.add('select-none');
         }}
       >
         <mesh position={[0, 1.44, 0]}>
@@ -583,8 +628,8 @@ function LanyardRig({
       </group>
 
       <Sparkles
-        count={isMobile ? 16 : 42}
-        scale={[viewport.width, viewport.height, 2.5]}
+        count={isMobile ? 16 : 40}
+        scale={SPARKLES_SCALE}
         size={1.9}
         speed={0.35}
         opacity={0.5}
@@ -658,10 +703,39 @@ function LanyardCanvasView({ heroRef }: LanyardCard3DProps) {
   const { lang, isMobile } = usePortfolio();
   const { ref, isInView } = useInViewport<HTMLDivElement>('120px');
   const [heroElement, setHeroElement] = useState<HTMLElement | null>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     setHeroElement(heroRef.current ?? document.getElementById('home'));
   }, [heroRef]);
+
+  useEffect(() => {
+    if (!canvasEl) return;
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setContextLost(true);
+    };
+    const handleContextRestored = () => {
+      setContextLost(false);
+    };
+
+    canvasEl.addEventListener('webglcontextlost', handleContextLost);
+    canvasEl.addEventListener('webglcontextrestored', handleContextRestored);
+    return () => {
+      canvasEl.removeEventListener('webglcontextlost', handleContextLost);
+      canvasEl.removeEventListener('webglcontextrestored', handleContextRestored);
+    };
+  }, [canvasEl]);
+
+  if (contextLost) {
+    return (
+      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+        <LanyardLiteFallback />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -671,13 +745,16 @@ function LanyardCanvasView({ heroRef }: LanyardCard3DProps) {
     >
       <WebGLErrorBoundary fallback={<LanyardLiteFallback />}>
         <Canvas
-          dpr={[1, 2]}
+          dpr={CANVAS_DPR}
           frameloop={isInView ? 'always' : 'never'}
-          camera={{ position: [0, 0, 6.2], fov: 44 }}
-          gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}
+          camera={CANVAS_CAMERA}
+          gl={CANVAS_GL}
           eventSource={heroElement ?? undefined}
           eventPrefix="client"
-          style={{ pointerEvents: 'none' }}
+          style={CANVAS_STYLE}
+          onCreated={({ gl }) => {
+            setCanvasEl(gl.domElement);
+          }}
           className="h-full w-full"
         >
           <LanyardRig

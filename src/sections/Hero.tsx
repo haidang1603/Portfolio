@@ -26,7 +26,7 @@ export function Hero() {
     <section
       id="home"
       ref={heroRef}
-      className="cyber-grid-bg relative flex min-h-[920px] items-start overflow-hidden pt-28 pb-16 sm:pt-32 lg:min-h-screen lg:items-center lg:pt-24"
+      className="cyber-grid-bg relative flex min-h-[980px] items-start overflow-hidden pt-28 pb-16 sm:pt-32 lg:min-h-screen lg:items-center lg:pt-24"
     >
       {/* Ambient Cyber-Blue Glows */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -43,7 +43,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full min-w-0 lg:col-span-6"
+          className="w-full min-w-0 select-none lg:col-span-6"
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-[#081124]/90 px-3.5 py-1.5 backdrop-blur-md">
             <span className="relative flex h-2 w-2">

@@ -5,7 +5,7 @@ import { useIsDesktopPointer } from '../../hooks/useMediaQuery';
 
 export function CustomCursor() {
   const isDesktopPointer = useIsDesktopPointer();
-  const { prefersReducedMotion, customCursorOverride } = usePortfolio();
+  const { prefersReducedMotion } = usePortfolio();
   const enabled = isDesktopPointer && !prefersReducedMotion;
 
   const cursorX = useMotionValue(-100);
@@ -16,6 +16,7 @@ export function CustomCursor() {
 
   const [visible, setVisible] = useState(false);
   const [domCursorLabel, setDomCursorLabel] = useState<string | null>(null);
+  const [overrideLabel, setOverrideLabel] = useState<string | null>(null);
   const [isPointerHover, setIsPointerHover] = useState(false);
 
   useEffect(() => {
@@ -28,8 +29,8 @@ export function CustomCursor() {
     };
 
     const onOver = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!target) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
 
       const labelTarget = target.closest<HTMLElement>('[data-cursor]');
       if (labelTarget) {
@@ -44,24 +45,40 @@ export function CustomCursor() {
       setIsPointerHover(Boolean(interactive));
     };
 
+    const onCustomCursor = (event: Event) => {
+      const custom = event as CustomEvent<string | null>;
+      setOverrideLabel(custom.detail ?? null);
+    };
+
+    const onClearOverride = () => {
+      setOverrideLabel(null);
+    };
+
     const onLeave = () => {
       setVisible(false);
+      setOverrideLabel(null);
     };
 
     window.addEventListener('mousemove', onMove, { passive: true });
     document.addEventListener('mouseover', onOver, { passive: true });
+    window.addEventListener('portfolio-cursor', onCustomCursor);
+    window.addEventListener('pointerup', onClearOverride);
+    window.addEventListener('blur', onClearOverride);
     document.documentElement.addEventListener('mouseleave', onLeave);
 
     return () => {
       window.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseover', onOver);
+      window.removeEventListener('portfolio-cursor', onCustomCursor);
+      window.removeEventListener('pointerup', onClearOverride);
+      window.removeEventListener('blur', onClearOverride);
       document.documentElement.removeEventListener('mouseleave', onLeave);
     };
   }, [cursorX, cursorY, enabled]);
 
   if (!enabled || !visible) return null;
 
-  const activeLabel = customCursorOverride || domCursorLabel;
+  const activeLabel = overrideLabel || domCursorLabel;
   const hasLabel = Boolean(activeLabel);
 
   return (

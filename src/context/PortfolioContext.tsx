@@ -24,8 +24,6 @@ interface PortfolioContextValue {
   setIsCommandOpen: (open: boolean) => void;
   selectedProject: ProjectItem | null;
   setSelectedProject: (project: ProjectItem | null) => void;
-  customCursorOverride: string | null;
-  setCustomCursorOverride: (label: string | null) => void;
   toast: ToastMessage | null;
   showToast: (title: string, description?: string) => void;
   dismissToast: () => void;
@@ -71,7 +69,6 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
-  const [customCursorOverride, setCustomCursorOverride] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const lenisRef = useRef<Lenis | null>(null);
@@ -186,8 +183,6 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         setIsCommandOpen,
         selectedProject,
         setSelectedProject,
-        customCursorOverride,
-        setCustomCursorOverride,
         toast,
         showToast,
         dismissToast,

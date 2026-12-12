@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #040814;
+  --color-surface: #081124;
+  --color-blue-bright: #38BDF8;
+  --color-blue-core: #3B82F6;
+  --color-blue-deep: #2563EB;
+
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-sans: "Be Vietnam Pro", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif-italic: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #040814;
+    color: #F1F5F9;
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #040814;
+    color: #F1F5F9;
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #040814;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(59, 130, 246, 0.28);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.6);
+  }
+}
+
+.cyber-glass {
+  background: rgba(8, 17, 36, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  box-shadow:
+    0 24px 60px -24px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 0 rgba(56, 189, 248, 0.1);
+}
+
+.spatial-glass {
+  background: rgba(8, 17, 36, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  box-shadow:
+    0 24px 60px -24px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 0 rgba(56, 189, 248, 0.1);
+}
+
+.outline-display-text {
+  color: transparent;
+  -webkit-text-stroke: 1.75px rgba(241, 245, 249, 0.85);
+}
+
+@media (max-width: 639px) {
+  .outline-display-text {
+    -webkit-text-stroke: 1.25px rgba(241, 245, 249, 0.85);
+  }
+}
+
+.spotlight-card {
+  position: relative;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(56, 189, 248, 0.58),
+    rgba(59, 130, 246, 0.3) 35%,
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.cyber-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@keyframes float-badge {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(var(--badge-rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(calc(var(--badge-rot, 0deg) + 4deg));
+  }
+}
+
+.animate-float-badge {
+  animation: float-badge 3.4s ease-in-out infinite;
+}
+
+@keyframes circuit-flow {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-circuit-flow {
+  stroke-dasharray: 8 16;
+  animation: circuit-flow 1.8s linear infinite;
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+
+.animate-spin-reverse {
+  animation: spin-reverse 32s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-badge,
+  .animate-circuit-flow,
+  .animate-spin-slow,
+  .animate-spin-reverse {
+    animation: none !important;
+  }
+}

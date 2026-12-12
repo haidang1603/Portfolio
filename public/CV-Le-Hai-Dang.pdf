@@ -1,0 +1,55 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 788 >>
+stream
+BT
+/F1 18 Tf
+50 750 Td
+(Le Hai Dang - Creative Web Developer Portfolio) Tj
+/F1 11 Tf
+0 -26 Td
+(GitHub: github.com/haidang1603 | Email: lehaidang16032006@gmail.com) Tj
+0 -18 Td
+(Facebook: fb.com/hdang.1603 | TikTok: @haidang.1603 | Zalo: 0395 095 780) Tj
+0 -28 Td
+(CORE WEB & 3D SKILLS) Tj
+0 -16 Td
+(- Frontend: React, TypeScript, Tailwind CSS, HTML5/CSS3, Framer Motion) Tj
+0 -16 Td
+(- 3D & Interactive: Three.js, React Three Fiber, WebGL Shaders, 60FPS Physics) Tj
+0 -16 Td
+(- Tooling & Hosting: Vite, Git/GitHub, Vercel, Cloudflare, Responsive & SEO) Tj
+0 -28 Td
+(FEATURED WEB PROJECTS) Tj
+0 -16 Td
+(- HanziGo PRO (hanzigo.io.vn): Interactive Chinese learning web platform) Tj
+0 -16 Td
+(- Happy Birthday Lam (happybithdaylam.vercel.app): Personalized interactive celebration site) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001080 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1150
+%%EOF
